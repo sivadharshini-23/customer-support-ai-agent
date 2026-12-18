@@ -1,0 +1,5 @@
+4. Customer support AI agent
+Tools you’ll use: n8n, AI Agent node, vector store, Google Sheets, Gmail
+1 Can you build a helper that answers common questions using your company’s FAQ?
+2 Sometimes a real person is needed. Can your agent pass the tricky cases to your
+team by email?

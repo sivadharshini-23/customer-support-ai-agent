@@ -1,0 +1,223 @@
+{
+  "name": "customer support ai agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "customer-support",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e0aab62a-40cd-4252-81c9-e604edd8dd59",
+      "name": "Webhook",
+      "webhookId": "ee24892c-0d56-4f74-8208-bce95a22e4ef"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.question }}",
+        "options": {
+          "systemMessage": "You are a customer support assistant.\n\nAnswer these questions:\n\n1. What are your business hours?\n   Monday to Saturday, 9 AM to 6 PM.\n\n2. What is your return policy?\n   Products can be returned within 7 days.\n\n3. What payment methods are accepted?\n   UPI, debit card and credit card.\n\nIf the question is not covered above,\nreply starting with ESCALATE:.\n\nOtherwise, reply starting with ANSWER:."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "abc175d6-7e98-497c-8e22-42c1e92be05e",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        208
+      ],
+      "id": "82e82b94-b38f-4b40-98ad-9f8c86a4ee47",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "H3aeuIR519yw00eS",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e7733897-0653-4ae1-9ddb-60d9cbe3c3cc",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "ESCALATE:",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        576,
+        0
+      ],
+      "id": "5dc5b2f8-7c53-4691-9e2b-095a32b73be1",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "csbs279042@saranathan.ac.in",
+        "subject": "\tCustomer Support Escalation",
+        "emailType": "text",
+        "message": "=A customer needs human support.  Customer Question: {{ $('Webhook').item.json.body.question }}  Customer Email: {{ $('Webhook').item.json.body.email }}  Please contact the customer.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        -32
+      ],
+      "id": "a6b84d51-7998-4225-9f9e-6b627b2602b5",
+      "name": "Send a message",
+      "webhookId": "7f2385fd-527d-456a-bb71-de9fd4ed73dc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "81Nz0ovsJu65VK1U",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"success\",\n  \"answer\": \"{{ $json.output.replace('ANSWER:', '').trim() }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1024,
+        96
+      ],
+      "id": "7d84fbf3-cd83-4695-9d97-fa7ebf2cbc01",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"escalated\",\n  \"answer\": \"Your question has been forwarded to our support team.\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        800,
+        -64
+      ],
+      "id": "cfd03eff-32e3-4e6d-a275-c33c0a1c658b",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4d35e4ea-86d8-424b-874b-0eec739dc3da",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "858740949b44e012a9e5982ccaf55fb2d4e528773bab147c09812643b7824323"
+  },
+  "nodeGroups": [],
+  "id": "Y22KatF3Tk227Wtx",
+  "tags": []
+}
